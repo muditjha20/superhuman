@@ -105,4 +105,23 @@ write_valid
 jq '.generated_at = "yesterday"' "$STATE" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
 expect_reject "invalid date-time format"
 
+# A reason containing the expected substring is not necessarily correct.
+write_valid
+jq '.skipped[0].reason = "not a competing PR open or merged"' "$STATE" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+expect_reject "non-exact rejection reason"
+
+# ISO dates and naive timestamps are not RFC 3339 date-times.
+for bad_ts in '2027-01-01' '2027-01-01T16:41:11' \
+              '2027-01-01 16:41:11Z' '2027-01-01T16:41:11+01:99' \
+              '2027-02-30T16:41:11Z'; do
+  write_valid
+  jq --arg ts "$bad_ts" '.generated_at = $ts' "$STATE" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+  expect_reject "invalid date-time: $bad_ts"
+done
+
+# A valid explicit timezone offset is accepted as well as UTC Z.
+write_valid
+jq '.generated_at = "2027-01-01T16:41:11.123+05:30"' "$STATE" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+bash "$CHECK" "$PROOF" >/dev/null || fail "valid offset date-time was rejected"
+
 echo "OK test_offline_proof_check.sh"
