@@ -11,7 +11,7 @@ STATE="$OUT/home/.superhuman/repos/example-synth/issue_candidates.json"
 [ -f "$STATE" ] || { echo "missing $STATE" >&2; exit 1; }
 
 python3 - "$ROOT/schemas/issue_candidates.schema.json" "$STATE" <<'PY'
-import json, sys, jsonschema
+import json, re, sys
 from datetime import datetime
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -24,12 +24,21 @@ fmt = FormatChecker()
 def _is_datetime(value):
     if not isinstance(value, str):
         return False
-    text = value[:-1] + "+00:00" if value.endswith("Z") else value
+    # Require the RFC 3339 shape before parsing the calendar date and
+    # timezone. Python alone also accepts date-only and naive ISO values.
+    # Fixture timestamps use ordinary seconds (00-59), not leap seconds.
+    if not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt]"
+        r"(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+        r"(?:\.[0-9]+)?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])",
+        value,
+    ):
+        return False
+    text = value[:-1] + "+00:00" if value[-1] in "Zz" else value
     try:
-        datetime.fromisoformat(text)
+        return datetime.fromisoformat(text).utcoffset() is not None
     except ValueError:
         return False
-    return True
 
 Draft202012Validator(schema, format_checker=fmt).validate(data)
 PY
@@ -40,7 +49,7 @@ jq -e '
   and .candidates[0].number == 12
   and (.skipped | length) == 1
   and .skipped[0].number == 13
-  and (.skipped[0].reason | test("competing PR open or merged"))
+  and (.skipped[0].reason == "competing PR open or merged")
   and ([.candidates[].number] | index(4) | not)
   and ([.candidates[].number] | index(13) | not)
   and ([.skipped[].number] | index(4) | not)
