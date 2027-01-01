@@ -42,8 +42,10 @@ bash scripts/dev/windows_stage1_setup.sh --check
 That command:
 
 - selects Git Bash tools ahead of the WSL bash launcher
+- finds Python and Scoop dynamically (using the user profile, environment variables and executable discovery); set `SUPERHUMAN_PYTHON` to a specific interpreter if needed
 - creates a `python3` shim to an existing interpreter that imports `jsonschema`
-- wraps Windows `jq` so raw output is LF
+- wraps native Windows `jq` with `--binary` (`-b`) for LF output without deleting embedded carriage returns; verifies output and exit status
+- preserves the offline Git/GitHub stand-ins ahead of real executables when `SUPERHUMAN_OFFLINE=1`
 - sets `LC_ALL=C.UTF-8`
 - runs `scripts/dev/preflight.sh --runtime`
 - runs `scripts/dev/sync_grok_adapters.sh --check`
@@ -58,19 +60,22 @@ bash scripts/dev/windows_stage1_setup.sh -- bash tests/scripts/test_offline_proo
 To load the environment into the current Git Bash session:
 
 ```bash
-eval "$(bash scripts/dev/windows_stage1_setup.sh --export)"
+setup=$(bash scripts/dev/windows_stage1_setup.sh --export) && eval "$setup"
 ```
 
 ## LF checkout
 
-`.gitattributes` is the durable rule. After cloning or after changing that file, refresh the working tree so scripts and fixtures are LF:
+`.gitattributes` is the durable rule. A fresh clone will apply it. If an existing checkout still has CRLF, first check `git status --short` and stop if any changes are listed. Preserve your work before refreshing; `git checkout -- .` can discard uncommitted changes. For a clean checkout only, force tracked files to be rewritten with the configured attributes:
 
 ```bash
-git checkout -- .
+# Run only when git status --short is empty.
+git checkout-index --force --all
 ```
 
 Do not set global Git config for this. A repository-local `core.autocrlf=false` is optional once `.gitattributes` is present.
 
 ## Offline proof
+
+For offline checks, run `SUPERHUMAN_OFFLINE=1 bash scripts/dev/windows_stage1_setup.sh --check` to verify the wrapper order. This is still a test guard, not a security sandbox.
 
 See `docs/stage1/offline-proof.md`. The synthetic fixture defines issue 12 as the eligible candidate and issue 13 as the competing-PR skip. Pull request 4 is the competing PR for issue 13, not an issue number.
