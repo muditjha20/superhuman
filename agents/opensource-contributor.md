@@ -60,6 +60,16 @@ CURRENT="$STATE_DIR/current_contribution.json"
 
 ### Phase 0: Target resolution and eligibility
 
+If `SUPERHUMAN_OFFLINE=1`, stop before any GitHub mutation. Offline mode is
+for fixture tests. It is not the production contribution flow.
+
+```bash
+if [ "${SUPERHUMAN_OFFLINE:-}" = "1" ]; then
+  echo "ABORT: SUPERHUMAN_OFFLINE=1 blocks fork, push, and pull-request mutations."
+  exit 1
+fi
+```
+
 If no `REPO` argument: bind the top result from the pre-seeded shortlist.
 The caller (top-level slash command or `/contribution-fleet`) is expected
 to have already run `repo-finder` and seeded `repo-shortlist.json`. If

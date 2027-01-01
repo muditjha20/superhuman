@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Offline GitHub CLI stand-in. Serves fixture reads and rejects mutations.
+# This is a test double, not a security boundary: a process can still call
+# the real gh by absolute path or talk to api.github.com directly.
+set -euo pipefail
+
+log="${SUPERHUMAN_OFFLINE_LOG:-}"
+if [ -n "$log" ]; then
+  printf 'gh' >> "$log"
+  printf ' %q' "$@" >> "$log"
+  printf '\n' >> "$log"
+fi
+
+reject() {
+  echo "OFFLINE_REJECT: $*" >&2
+  exit 2
+}
+
+# Drop global flags that can precede the subcommand.
+args=("$@")
+while [ "${#args[@]}" -gt 0 ]; do
+  case "${args[0]}" in
+    --repo|-R|--hostname)
+      args=("${args[@]:2}")
+      ;;
+    --repo=*|-R=*|--hostname=*)
+      args=("${args[@]:1}")
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+cmd="${args[0]:-}"
+sub="${args[1]:-}"
+
+mutating=0
+case "$cmd" in
+  repo)
+    case "$sub" in
+      fork|create|delete|rename|edit|archive|sync) mutating=1 ;;
+    esac
+    ;;
+  pr)
+    case "$sub" in
+      create|ready|comment|edit|merge|close|reopen|review|lock|unlock) mutating=1 ;;
+    esac
+    ;;
+  issue)
+    case "$sub" in
+      create|comment|edit|close|reopen|delete|lock|unlock|pin|unpin|transfer) mutating=1 ;;
+    esac
+    ;;
+  api)
+    method="GET"
+    prev=""
+    for a in "${args[@]:1}"; do
+      case "$a" in
+        -X|--method) prev="method" ;;
+        -X*) method="${a#-X}" ;;
+        --method=*) method="${a#--method=}" ;;
+        *)
+          if [ "$prev" = "method" ]; then
+            method="$a"
+            prev=""
+          fi
+          ;;
+      esac
+    done
+    method=$(printf '%s' "$method" | tr '[:lower:]' '[:upper:]')
+    if [ "$method" != "GET" ] && [ "$method" != "HEAD" ]; then
+      mutating=1
+    fi
+    # GraphQL queries are posted, but a read query is not a mutation.
+    # A GraphQL document containing the word mutation is rejected.
+    if [ "$method" = "POST" ]; then
+      joined="$*"
+      if printf '%s' "$joined" | grep -q 'graphql' && ! printf '%s' "$joined" | grep -qi 'mutation'; then
+        mutating=0
+      fi
+    fi
+    ;;
+  gist|release|secret|variable|ssh-key|gpg-key|ruleset|workflow)
+    case "$sub" in
+      view|list|status|download) ;;
+      *) mutating=1 ;;
+    esac
+    ;;
+esac
+
+if [ "$mutating" = "1" ]; then
+  reject "gh $cmd $sub is blocked in offline mode"
+fi
+
+fixture_root="${SUPERHUMAN_OFFLINE_FIXTURES:-}"
+if [ -n "$fixture_root" ] && [ -f "$fixture_root/gh-read.json" ]; then
+  # Known read commands return the fixture document. Tests assert the
+  # command was not forwarded to a real GitHub client.
+  case "$cmd" in
+    api)
+      cat "$fixture_root/gh-read.json"
+      exit 0
+      ;;
+  esac
+  case "$cmd $sub" in
+    "pr view"|"pr list"|"issue view"|"issue list"|"auth status")
+      cat "$fixture_root/gh-read.json"
+      exit 0
+      ;;
+  esac
+fi
+
+if [ "$cmd" = "auth" ] && [ "$sub" = "status" ]; then
+  echo "offline gh: no credentials loaded"
+  exit 0
+fi
+
+reject "gh ${cmd:-<none>} ${sub:-} has no offline fixture and was not forwarded"

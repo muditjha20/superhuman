@@ -1,0 +1,6 @@
+{
+  "repo": "example/synth",
+  "issues": [
+    { "number": 12, "title": "Parser drops the final token", "state": "OPEN" }
+  ]
+}

@@ -1,10 +1,11 @@
 # Shared state layer (v2 team-of-agents)
 
 Single source of truth for file ownership, readers, concurrency, and JSON
-schemas used by the v2 `opensource-contributor` agent team. All 6 new agents
-(`issue-selector`, `repo-profiler`, `planner`, `builder`, `reviewer-dispatcher`,
-`resolve-comments`) plus the modified `opensource-contributor` and
-`merge-probability-scorer` read and write through this layer.
+schemas used by the `opensource-contributor` agent team. The orchestrator
+and the specialists `repo-finder`, `issue-selector`, `repo-profiler`,
+`planner`, `builder`, `impact-auditor`, `reviewer-dispatcher`,
+`merge-probability-scorer`, `resolve-comments`, and `lesson-distiller`
+read and write through this layer.
 
 ## Directory layout
 
@@ -21,7 +22,9 @@ Per-repo: `~/.superhuman/repos/<owner-repo>/`
 | `issue_candidates.json` | issue-selector | opensource-contributor |
 | `current_contribution.json` | opensource-contributor | all |
 | `caller_graph.json` | builder (impact-audit) | reviewer-dispatcher, resolve-comments |
+| `impact_audit.json` | impact-auditor | builder, reviewer-dispatcher |
 | `plan.md` | planner | opensource-contributor, builder |
+| `run_summary.json` | opensource-contributor | `/contribute`, `/contribute-loop`, `/contribution-dashboard` |
 | `maintainer_tone.json` | resolve-comments | resolve-comments |
 | `classified_comments.json` | resolve-comments | lesson-distiller |
 | `reviewer_intent_notes.md` | resolve-comments (append only) | planner, builder, resolve-comments |
@@ -46,6 +49,8 @@ Repo-agnostic: `~/.superhuman/global/`
 | `repo-shortlist.json` | repo-finder | orchestrator |
 | `lessons_global.jsonl` | lesson-distiller | planner, builder, merge-probability-scorer |
 | `lesson_regressions.jsonl` | lesson-distiller | merge-probability-scorer, future `/contribution-dashboard` |
+| `fleet_runs.jsonl` | `/contribution-fleet` via `append_fleet_log.sh` (append only) | `/contribution-dashboard` |
+| `loop_runs.jsonl` | `/contribute-loop` (append only) | `/contribution-dashboard` |
 
 User-owned: `~/.superhuman/`
 
@@ -361,8 +366,8 @@ T+40s   issue-selector: write issue_candidates.json (ranked list)
 T+45s   orchestrator:   update current_contribution.json
                       { issue_number: 65685, branch: "fix/65685-auth-role-public" }
 
-T+50s   planner:        return PLAN markdown (not persisted as JSON;
-                        passed as in-memory context to builder)
+T+50s   planner:        write plan.md (atomic temp + rename). The
+                        orchestrator and builder read the file.
 
 T+2m    builder (initial): edit files, run CI gate from ci_commands.json.local_runnable[],
                            write /tmp/<name>.log per command, push branch to fork.

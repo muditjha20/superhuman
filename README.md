@@ -127,6 +127,7 @@ Orchestrator + 10 specialists + 1 shared-state contract. The orchestrator is thi
 | [`gh`](https://cli.github.com/), authenticated | Forks repos, opens PRs, reads issues and reviews. Run `gh auth login` before your first contribution. | `brew install gh` |
 | `git` | Branches, commits, `--force-with-lease` pushes to your fork. Commits are authored as you. | preinstalled / `brew install git` |
 | [`jq`](https://jqlang.github.io/jq/) | Every read and write of the state under `~/.superhuman/`. | `brew install jq` |
+| [mikefarah `yq`](https://github.com/mikefarah/yq) | `scripts/profiler/parse_workflows.sh` reads workflow `run:` steps. The Python `yq` wrapper is a different program and is rejected by the installer and CI. | `brew install yq` |
 | `python3` + `jsonschema` | Validates state files against their schemas. The installer adds `jsonschema` for you. | preinstalled / `python3 -m pip install jsonschema` |
 | [`superpowers`](https://github.com/obra/superpowers) plugin | **Required.** `planner` and `builder` call its skills and fail with `PluginMissingError` without it. | Installed by `install.sh` |
 | `everything-claude-code` (ECC) plugin | Recommended. Language-specialist reviewers; without it review falls back to inline prompts and quality drops. | Installed by `install.sh` (skip with `--skip-ecc`) |
@@ -249,6 +250,8 @@ Still stuck? [Open an issue](https://github.com/gaurav0107/superhuman/issues) wi
 |---|---|---|
 | Claude Code | `.claude-plugin/` | Loads `agents/` as subagents and `commands/` as slash commands. |
 | Codex | `.codex-plugin/` | Loads `skills/superhuman/SKILL.md`, which adapts the same `agents/`, `scripts/`, and `schemas/` contracts for inline execution. |
+| Grok Terminal UI | Claude plugin import, plus `.grok/agents/` and `.grok/skills/` | Adapters point at the canonical `agents/*.md` contracts. See `docs/stage1/runtime-compatibility.md`. |
+| Grok Build Cloud Agents | `.cursor/agents/` and `.cursor/skills/` | Same canonical contracts. A new session is required before newly added definitions are discovered. |
 
 Claude Code dispatches `Agent(subagent_type=...)` calls. Codex executes the same agent contracts inline by reading the referenced files under `agents/`.
 

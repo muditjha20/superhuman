@@ -58,7 +58,7 @@ at all for any `local_runnable` command — i.e. the builder hasn't run
 once yet. In normal iteration (builder ran, CI passed), no cap applies.
 
 **Flake exemption.** Before applying the CI-health cap, grep each failing
-log tail against patterns in `state/_global/flake_signatures.md`. If EVERY
+log tail against patterns in `$HOME/.superhuman/global/flake_signatures.md`. If EVERY
 failing command matches a known flake signature, the cap is NOT applied
 and `caps_applied[]` gets `"ci_health_flake_skipped"`; the score entry's
 `notes` field lists which signatures matched. Rationale: capping for a
@@ -221,7 +221,7 @@ For each dimension, perform specific checks:
 ### Step 3a: Historical signal — calibrate against past outcomes
 
 The rubric tells you what *should* merge. The corpus tells you what *actually does*.
-Read `state/_global/merge_outcomes.jsonl` and compute `historical_signal`
+Read `$HOME/.superhuman/global/merge_outcomes.jsonl` and compute `historical_signal`
 (0-10). Blend per-repo base rate with rubric score, then shrink toward the
 rubric when the corpus is thin.
 

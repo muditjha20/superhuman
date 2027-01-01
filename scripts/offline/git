@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Offline git stand-in. Rejects push. Other commands run the real git.
+# Bypass: invoke the real git binary by absolute path.
+set -euo pipefail
+
+log="${SUPERHUMAN_OFFLINE_LOG:-}"
+if [ -n "$log" ]; then
+  printf 'git' >> "$log"
+  printf ' %q' "$@" >> "$log"
+  printf '\n' >> "$log"
+fi
+
+for a in "$@"; do
+  if [ "$a" = "push" ]; then
+    echo "OFFLINE_REJECT: git push is blocked in offline mode" >&2
+    exit 2
+  fi
+done
+
+real_git=""
+IFS=: read -r -a path_parts <<< "$PATH"
+offline_dir=$(CDPATH= cd "$(dirname "$0")" && pwd)
+for dir in "${path_parts[@]}"; do
+  [ "$dir" = "$offline_dir" ] && continue
+  if [ -x "$dir/git" ]; then
+    real_git="$dir/git"
+    break
+  fi
+done
+
+if [ -z "$real_git" ]; then
+  echo "offline git: real git not found" >&2
+  exit 127
+fi
+
+exec "$real_git" "$@"

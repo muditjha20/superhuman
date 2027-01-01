@@ -86,6 +86,20 @@ check_prereqs() {
       missing=1
     fi
   done
+  # parse_workflows.sh uses mikefarah yq syntax. The Python kislyuk yq is a
+  # different program that also installs as `yq` and fails those filters.
+  if command -v yq >/dev/null 2>&1; then
+    yq_ver=$(yq --version 2>/dev/null || true)
+    if printf '%s' "$yq_ver" | grep -qi 'mikefarah'; then
+      ok "yq ($yq_ver)"
+    else
+      warn "yq is not mikefarah yq (${yq_ver:-unknown}). Install mikefarah/yq; the Python yq wrapper cannot parse workflow files."
+      missing=1
+    fi
+  else
+    warn "yq not found — mikefarah yq is required to parse workflow files (see README Prerequisites)"
+    missing=1
+  fi
   if command -v gh >/dev/null 2>&1; then
     if gh auth status >/dev/null 2>&1; then
       ok "gh authenticated"

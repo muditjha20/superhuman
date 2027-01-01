@@ -1,0 +1,12 @@
+{
+  "correctness": 8,
+  "test_coverage": 7,
+  "historical": 6,
+  "style": 8,
+  "pr_format": 8,
+  "process": 7,
+  "scope": 9,
+  "docs": 6,
+  "commit": 8,
+  "risk": 9
+}

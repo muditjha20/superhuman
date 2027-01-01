@@ -47,9 +47,10 @@ jobs:
           # missing tool instead of a real defect.
           command -v jq >/dev/null || { echo "::error::jq missing"; exit 1; }
           command -v gh >/dev/null || echo "::warning::gh not found (only tests that shell out to it are affected)"
-          if ! command -v yq >/dev/null; then
+          if ! command -v yq >/dev/null || ! yq --version 2>/dev/null | grep -qi mikefarah; then
             if [ "${RUNNER_OS}" = "macOS" ]; then brew install yq; else sudo snap install yq; fi
           fi
+          yq --version | grep -qi mikefarah || { echo "::error::yq must be mikefarah yq, got: $(yq --version 2>/dev/null || echo missing)"; exit 1; }
           # macOS has no GNU `timeout` (scripts/builder/smoke_gate.sh needs it);
           # coreutils provides it. Add gnubin so it resolves as `timeout`.
           if [ "${RUNNER_OS}" = "macOS" ] && ! command -v timeout >/dev/null; then

@@ -1,0 +1,8 @@
+{
+  "nodes": [
+    {
+      "__typename": "CrossReferencedEvent",
+      "source": { "number": 5, "state": "MERGED", "merged": true, "closedAt": "2026-01-01T00:00:00Z" }
+    }
+  ]
+}

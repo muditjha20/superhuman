@@ -144,20 +144,34 @@ CREATED_EPOCH=$(date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$createdAt" +%s 2>/dev/null 
 **Filter E — assigned to someone else.** If `assignees` contains any login
 other than the authenticated `gh` user, skip with reason `assigned`.
 
-**Filter F — competing open PRs.** For each surviving candidate:
-```bash
-COMPETING=$(gh pr list --repo "$OWNER_REPO" --search "$issue_number" \
-  --state open --json number --jq length)
-[ "$COMPETING" -gt 0 ] && skip "competing PR open"
-```
+**Filter F/G — competing and recently closed PRs.** Use the same timeline
+rule as `agents/repo-finder.md` Stage B. Do **not** use
+`gh pr list --search`: full-text search matches any PR whose body or diff
+merely contains the issue digits. A referencing PR that is open or merged
+is a competing PR. A referencing PR closed unmerged in the last 24 hours
+is treated as another contributor mid-resubmit.
 
-**Filter G — recently-closed competing PRs.** Auto-closed by bots or pending
-reassignment:
 ```bash
-CLOSED_RECENT=$(gh pr list --repo "$OWNER_REPO" --search "$issue_number" \
-  --state closed --limit 5 --json closedAt \
-  --jq "[.[] | select(.closedAt > \"$(date -u -v-24H +%Y-%m-%dT%H:%M:%SZ)\")] | length")
-[ "$CLOSED_RECENT" -gt 0 ] && skip "competing PR closed <24h"
+# Timeline nodes for this issue. Abort on fetch failure; an error is not
+# evidence that no competing PR exists.
+if [ -z "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+  echo "FATAL: CLAUDE_PLUGIN_ROOT is unset" >&2
+  exit 10
+fi
+TL_FILE=$(mktemp "${TMPDIR:-/tmp}/superhuman-timeline.XXXXXX")
+if ! TL_RAW=$(gh api graphql -f query="$(printf 'query { repository(owner: "%s", name: "%s") { issue(number: %s) { timelineItems(last: 100, itemTypes: [CROSS_REFERENCED_EVENT]) { nodes { __typename ... on CrossReferencedEvent { source { ... on PullRequest { number state merged closedAt } } } } } } } }' "${OWNER_REPO%/*}" "${OWNER_REPO#*/}" "$issue_number")"); then
+  echo "FATAL: timeline fetch failed for issue $issue_number" >&2
+  exit 10
+fi
+printf '%s' "$TL_RAW" | jq '.data.repository.issue.timelineItems' > "$TL_FILE"
+VERDICT=$("${CLAUDE_PLUGIN_ROOT}/scripts/issue-selector/competing_pr_verdict.sh" --timeline "$TL_FILE")
+rm -f "$TL_FILE"
+case "$VERDICT" in
+  "SKIP competing") skip "competing PR open or merged" ;;
+  "SKIP closed_recent") skip "competing PR closed <24h" ;;
+  KEEP) ;;
+  *) echo "FATAL: unexpected competing-PR verdict: $VERDICT" >&2; exit 10 ;;
+esac
 ```
 
 **Filter H — large scope signals.** If the body contains any of `refactor`,
