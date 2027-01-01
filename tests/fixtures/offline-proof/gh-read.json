@@ -1,6 +1,25 @@
 {
   "repo": "example/synth",
   "issues": [
-    { "number": 12, "title": "Parser drops the final token", "state": "OPEN" }
+    {
+      "number": 12,
+      "title": "Parser drops the final token",
+      "state": "OPEN",
+      "labels": [{"name": "bug"}],
+      "comments": [],
+      "createdAt": "2026-01-01T00:00:00Z",
+      "body": "The parser drops the final token in src/parser.py.",
+      "assignees": []
+    },
+    {
+      "number": 13,
+      "title": "Lexer mishandles escaped quotes",
+      "state": "OPEN",
+      "labels": [{"name": "bug"}],
+      "comments": [],
+      "createdAt": "2026-01-01T00:00:00Z",
+      "body": "The lexer mishandles escaped quotes in src/lexer.py.",
+      "assignees": []
+    }
   ]
 }

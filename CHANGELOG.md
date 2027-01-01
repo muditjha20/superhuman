@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - Stage 1 foundation: mikefarah `yq` detection, portable competing-PR checks, corrected historical scoring path, shared-state doc sync, offline GitHub mutation guards, and thin Grok adapters that keep `agents/*.md` canonical.
+- Stage 1 Windows/offline-proof corrections: LF `.gitattributes` for scripts and structured text, a reusable Git Bash setup command, and a corrected synthetic proof that keeps issue 12 and skips issue 13 for competing PR 4.
 
 ## [0.6.11] — 2026-11-25
 

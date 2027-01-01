@@ -1,0 +1,12 @@
+# Force LF for Superhuman scripts and structured text on Windows checkouts.
+# Git for Windows system core.autocrlf=true otherwise converts these files to
+# CRLF, which breaks adapter identity checks and shell tooling.
+*.sh text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.txt text eol=lf
+scripts/offline/gh text eol=lf
+scripts/offline/git text eol=lf
